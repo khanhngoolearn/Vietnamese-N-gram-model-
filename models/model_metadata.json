@@ -1,0 +1,14 @@
+{
+  "order": 3,
+  "smoothing": "kneser_ney",
+  "add_k": 0.01,
+  "discount": 0.75,
+  "interpolation_weights": [
+    0.1,
+    0.3,
+    0.6
+  ],
+  "vocab_size": 22849,
+  "train_sentences": 175371,
+  "train_tokens": 3489701
+}

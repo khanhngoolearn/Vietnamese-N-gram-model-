@@ -1,0 +1,17 @@
+.idea/
+.venv/
+__pycache__/
+*.pyc
+
+logs/
+
+scraper_cache.db
+viwik18_aa.txt
+
+data/*.txt
+data/*.bz2
+data/*.db
+data/*.pkl
+data/**/*.pkl
+
+models/*.pkl

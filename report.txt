@@ -1,0 +1,300 @@
+VIETNAMESE N-GRAM LANGUAGE MODEL PROJECT REPORT
+
+1. Project title
+
+Vietnamese N-gram Language Model for next-word prediction and model inspection.
+
+2. Project objective
+
+The goal of this project is to build a Vietnamese language model based on the n-gram approach, train it on a Vietnamese text corpus, evaluate it with perplexity, and provide a small web interface so users can inspect model behavior. The project is not intended to compete with large neural models. Its main value is:
+
+- to demonstrate the full language-modeling pipeline
+- to study Vietnamese tokenization issues
+- to compare unigram, bigram, and trigram behavior
+- to provide an interpretable baseline for next-word prediction
+
+3. Problem background
+
+An n-gram language model estimates the probability of the next token using the previous n - 1 tokens. In this project:
+
+- unigram uses no previous token
+- bigram uses one previous token
+- trigram uses two previous tokens
+
+Vietnamese creates an important challenge: many words are multi-syllable but are written with spaces, for example "cong nghe", "thong tin", and "bat dong san". If the model uses raw whitespace tokens only, it may learn syllable sequences instead of true lexical units, which can produce awkward or nonsensical suggestions. This project addresses that issue by mining common collocations and merging them into underscore-joined tokens such as:
+
+- cong_nghe
+- thong_tin
+- bat_dong_san
+
+4. Scope of the project
+
+The project currently includes:
+
+- raw corpus collection from Vietnamese text sources
+- text cleaning and preprocessing
+- sentence splitting
+- tokenization and phrase merging
+- train/dev/test splitting
+- vocabulary building with <unk>
+- trigram language-model training
+- Kneser-Ney smoothing
+- perplexity evaluation
+- a Flask UI for prediction and debugging
+
+The project does not currently include:
+
+- transformer or neural language modeling
+- semantic understanding
+- grammatical correction
+- human evaluation at scale
+- production-grade deployment
+
+5. Current project structure
+
+Main files and their roles:
+
+- config.py
+  Central configuration for paths, data settings, model settings, scraper settings, logging, and app settings.
+
+- run_pipeline.py
+  Runs the end-to-end pipeline or selected steps.
+
+- src/preprocess.py
+  Cleans raw text and prepares the corpus.
+
+- src/tokenizer.py
+  Splits sentences, normalizes tokens, optionally uses underthesea, mines phrase lexicon, and merges common Vietnamese compounds.
+
+- src/split.py
+  Splits tokenized sentences into train, dev, and test sets.
+
+- src/build_vocab.py
+  Builds the training vocabulary and maps rare items to <unk>.
+
+- src/build_ngrams.py
+  Trains the n-gram model and saves the model artifact and metadata.
+
+- src/model.py
+  Implements the NGramLanguageModel, probability computation, fixed-order prediction, and continuation utilities.
+
+- src/evaluate.py
+  Evaluates dev and test perplexity and saves metrics.
+
+- app/app.py
+  Provides the web interface for prediction and model inspection.
+
+6. Pipeline design
+
+The pipeline is:
+
+1. preprocess
+2. tokenize
+3. split
+4. vocab
+5. train
+6. evaluate
+
+This design is better than the earlier fragmented version because one canonical pipeline produces one canonical model artifact. That reduces mismatch between training, evaluation, and inference.
+
+7. Data processing design
+
+The project uses several data-processing decisions to make the model more stable:
+
+- central path handling through pathlib in config.py
+- number normalization to <num>
+- rare-word replacement to <unk>
+- sentence filtering with a minimum token threshold
+- phrase mining using frequency, PMI, and Dice-style association
+- phrase merging before final training
+
+This is especially important for Vietnamese because phrase-level tokenization has a direct impact on the quality of n-gram context statistics.
+
+8. Model design
+
+The current model is a trigram model with:
+
+- order = 3
+- smoothing = kneser_ney
+- discount = 0.75
+- interpolation_weights = [0.1, 0.3, 0.6]
+
+Why trigram was chosen:
+
+- unigram is too weak because it ignores context
+- bigram gives some local context but is still limited
+- trigram is still interpretable while capturing more context
+- higher-order n-grams become very sparse without a much larger corpus
+
+Why Kneser-Ney was chosen:
+
+- it is a strong classical smoothing method
+- it handles sparse counts better than plain add-k smoothing
+- it is widely accepted as a solid baseline for n-gram language models
+
+9. Vietnamese-specific handling
+
+This is one of the most important contributions of the project.
+
+Problem:
+Vietnamese words are often multi-syllable but separated by spaces in normal writing.
+
+Risk:
+If the model predicts based only on syllable frequency, it can create combinations that are locally frequent but lexically wrong.
+
+Current solution:
+
+- tokenize the text into normalized units
+- mine frequent collocations
+- merge frequent multi-syllable phrases
+- train the model on merged forms such as cong_nghe and thong_tin
+
+This does not fully solve Vietnamese word segmentation, but it is a practical improvement over pure whitespace tokenization.
+
+10. User interface design
+
+The app was redesigned to work as a small NLP workbench instead of a simple demo page.
+
+The UI now exposes:
+
+- top 5 unigram predictions
+- top 5 bigram predictions
+- top 5 trigram predictions
+- tokenization used internally
+- context diagnostics
+- phrase inspector
+- saved model metrics and metadata
+
+This is useful for demonstration because the lecturer can directly see how different n-gram orders behave for the same input.
+
+11. Current saved model statistics
+
+From models/model_metadata.json:
+
+- order: 3
+- smoothing: kneser_ney
+- add_k: 0.01
+- discount: 0.75
+- interpolation_weights: [0.1, 0.3, 0.6]
+- vocab_size: 22849
+- train_sentences: 175371
+- train_tokens: 3489701
+
+From models/evaluation_metrics.json:
+
+- dev_perplexity: 179.33496016073147
+- test_perplexity: 180.9875373643702
+- skipped sentences on dev: 0
+- skipped sentences on test: 0
+
+Interpretation:
+
+- The model trains and evaluates successfully.
+- Dev and test perplexity are close, which suggests the split is reasonably stable.
+- The perplexity is not low in an absolute sense, but for a classical trigram model on open-domain Vietnamese text it is still a meaningful baseline result.
+
+12. What is working correctly now
+
+- The code compiles and the app imports correctly.
+- The saved model can be loaded from the web app.
+- The UI shows separate top-5 predictions for unigram, bigram, and trigram.
+- The evaluation script computes corpus-level perplexity.
+- The pipeline is reproducible and path handling is centralized.
+- The project no longer depends on ad hoc relative paths scattered across files.
+
+13. Main strengths of the project
+
+- Clear end-to-end pipeline
+- Interpretable classical model
+- Better smoothing choice than naive add-k baseline
+- Vietnamese phrase-aware token handling
+- Practical debugging UI
+- Reproducible saved metrics and metadata
+
+14. Main limitations of the project
+
+Even after the fixes, there are still important limitations:
+
+- Tokenization quality still depends on fallback behavior if underthesea is not fully available.
+- Phrase mining is heuristic; it is not a true Vietnamese morphological analyzer.
+- The model is still a surface-level statistical model, so semantic quality is limited.
+- Data quality depends heavily on the raw corpus.
+- N-gram models remain sparse compared with modern neural methods.
+- The app is suitable for coursework and demonstration, not production deployment.
+
+15. Why the lecturer may still challenge this project
+
+A lecturer may correctly ask:
+
+- Why use an n-gram model in 2026?
+- Is phrase merging enough for Vietnamese?
+- Is perplexity alone sufficient?
+- Are the predictions linguistically valid or just frequent?
+
+These are fair questions. The best defense is that the project is a classical baseline and an educational system. It emphasizes interpretability, pipeline design, and Vietnamese-specific preprocessing rather than trying to outperform neural language models.
+
+16. Recommended future improvements
+
+Short-term improvements:
+
+- Fix the native underthesea installation so segmentation quality improves.
+- Expand the corpus with cleaner and more diverse Vietnamese text.
+- Add qualitative evaluation examples in the UI.
+- Show context counts and backoff behavior more explicitly.
+- Add top-k accuracy or manual next-word evaluation, not only perplexity.
+
+Medium-term improvements:
+
+- Replace heuristic phrase mining with a stronger Vietnamese segmenter such as VnCoreNLP or RDRSegmenter.
+- Add better corpus filtering and deduplication.
+- Compare Kneser-Ney with add-k and interpolated add-k experimentally.
+- Add a held-out experiment on domain-specific data such as technology or education news.
+
+Long-term improvements:
+
+- Build a neural baseline for comparison.
+- Use subword modeling instead of only phrase-merged word tokens.
+- Add beam-based phrase completion with linguistic constraints.
+- Deploy the app with persistent analytics and dataset versioning.
+
+17. Conclusion
+
+This project successfully demonstrates a Vietnamese trigram language model with a full training and evaluation pipeline, a phrase-aware preprocessing strategy, and a UI that separates unigram, bigram, and trigram behavior. Its main educational value is interpretability: the user can observe how context length changes prediction quality and why Vietnamese tokenization matters. The project is not a state-of-the-art language model, but it is a solid classical baseline and a useful platform for discussing preprocessing, smoothing, sparsity, and evaluation.
+
+18. Expected lecturer questions and suggested answers
+
+Q1. Why did you choose an n-gram model instead of a transformer?
+A1. The project goal is to build an interpretable baseline and understand language-modeling mechanics. N-gram models make context, sparsity, smoothing, and tokenization effects very visible. A transformer would likely perform better, but it would hide many of the statistical design choices this project is meant to study.
+
+Q2. Why did you choose trigram specifically?
+A2. Unigram ignores context and bigram is often too shallow. Trigram gives a reasonable balance between contextual information and sparsity. Going beyond trigram would require a larger corpus and stronger handling of data sparsity.
+
+Q3. Why did you use Kneser-Ney smoothing?
+A3. Kneser-Ney is one of the strongest classical smoothing methods for n-gram language modeling. It usually performs better than simple add-k smoothing because it handles sparse events and continuation behavior more effectively.
+
+Q4. What is the biggest challenge in Vietnamese for this project?
+A4. Vietnamese multi-syllable words. If raw whitespace tokens are used directly, the model may treat syllables as independent units and produce unnatural compounds. That is why the project mines frequent collocations and merges them into phrase-like tokens.
+
+Q5. Is your phrase-merging method linguistically perfect?
+A5. No. It is a heuristic improvement, not a perfect segmentation system. It improves the baseline, but a stronger Vietnamese segmenter would still be better.
+
+Q6. What do dev and test perplexity tell you?
+A6. They estimate how well the model predicts unseen data. In this project, dev and test perplexity are close, which suggests the split is relatively stable. However, perplexity alone does not guarantee human-perceived quality, so it should be complemented by qualitative analysis.
+
+Q7. Why is perplexity still relatively high?
+A7. The corpus is open-domain, Vietnamese segmentation is imperfect, and n-gram models are sparse by nature. So the result is expected for a classical trigram system. The main objective here is a strong baseline and a working pipeline, not neural-level performance.
+
+Q8. How do you know the app is showing real n-gram behavior?
+A8. The UI now separates top 5 unigram, bigram, and trigram predictions. This allows direct comparison of order-specific predictions instead of mixing them into one interpolated list. The app also shows the internal tokenization and context diagnostics.
+
+Q9. Why not rely only on underthesea for tokenization?
+A9. In the current environment the native underthesea component is not fully available, so the project includes a fallback path to remain runnable. This improves robustness, but the best next step is still fixing the underthesea installation or replacing it with a stronger segmenter.
+
+Q10. What is the most important improvement you made compared with the original code?
+A10. The most important improvement is consistency. The project now has one canonical pipeline, one saved model artifact, proper evaluation, phrase-aware token handling, and a UI that explains the model instead of only printing predictions.
+
+Q11. If you had one more week, what would you improve first?
+A11. I would first improve Vietnamese segmentation quality by integrating a stronger segmenter and then expand and clean the corpus further. Those two changes would likely improve both perplexity and prediction quality more than minor UI or parameter tuning changes.
+
+Q12. Is this project good enough for real-world autocomplete?
+A12. Not yet. It is suitable as a coursework baseline and an interpretable demo. A real-world autocomplete system would need stronger tokenization, much larger data, better evaluation, latency optimization, and likely a neural or hybrid model.

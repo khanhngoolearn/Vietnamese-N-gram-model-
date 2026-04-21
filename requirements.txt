@@ -1,0 +1,6 @@
+underthesea
+nltk
+flask
+streamlit
+requests
+beautifulsoup4

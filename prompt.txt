@@ -1,0 +1,148 @@
+text
+I have a Vietnamese n-gram language model project with the following structure:
+project/
+├── scraper/
+│ └── scraper.py # collects news articles via RSS
+├── data/
+│ ├── raw/
+│ │ └── raw_all.txt # raw articles (one per line)
+│ ├── processed/
+│ │ └── corpus.txt # tokenized sentences
+│ └── splits/
+│ ├── train.txt
+│ └── test.txt
+├── src/
+│ ├── preprocess.py # clean + word segmentation
+│ ├── split.py # train/test split
+│ ├── build_vocab.py # vocabulary with <unk>
+│ ├── build_ngrams.py # count unigrams, bigrams, trigrams
+│ ├── model.py # NGramModel class (add-k smoothing)
+│ ├── evaluate.py # compute perplexity
+│ └── inference.py # predict next words
+├── app/
+│ └── app.py # Flask web interface
+├── models/
+│ └── *.pkl # saved counts and vocabulary
+├── requirements.txt
+└── README.md
+
+text
+
+## My goals:
+
+1. **Make the code elegant, modular, and maintainable**
+2. **Ensure all scripts work from any working directory** (robust path handling)
+3. **Add proper error handling and logging** (not just print statements)
+4. **Optimize performance** where possible (especially for large datasets)
+5. **Make the pipeline fully reproducible** (single command to run everything)
+
+## Specific requirements:
+
+### A. Configuration Management
+- Create a single `config.py` or `config.yaml` that centralizes all parameters:
+  - Paths (data, models, output directories)
+  - Model parameters (n-gram order, smoothing `k` value, min_count for vocabulary)
+  - Scraper settings (RSS sources, request delays)
+  - Train/test split ratio
+
+### B. Path Handling
+- All scripts should use `pathlib.Path` instead of raw strings
+- Base directory detection: scripts should work when run from ANY location (not just the project root)
+- Create missing directories automatically
+
+### C. Logging
+- Replace `print()` statements with Python's `logging` module
+- Different log levels (INFO, WARNING, ERROR)
+- Optional: log to file + console
+
+### D. Code Organization
+- Extract reusable functions into `utils.py`
+- Use dataclasses for configuration and model metadata
+- Add type hints to all functions
+
+### E. Pipeline Orchestration
+- Create a `run_pipeline.py` that executes all steps in order:
+  1. (Optional) scraper
+  2. preprocess
+  3. split
+  4. build_vocab
+  5. build_ngrams
+  6. evaluate
+  7. launch app
+- Each step should check if previous step's outputs exist (skip if already done, or force flag)
+
+### F. Model Enhancements (optional but nice)
+- Implement interpolation between unigram/bigram/trigram
+- Add option for Kneser-Ney smoothing (as an alternative to add-k)
+- Save/load model in a cleaner format (maybe JSON for metadata, pickle for large arrays)
+
+### G. Error Resilience
+- Handle cases where data files are missing with clear error messages
+- Scraper should gracefully handle network errors and continue
+- Evaluation should skip sentences that cause division by zero (instead of crashing)
+
+### H. Documentation
+- Add docstrings to all functions (Google or NumPy style)
+- Update README.md with:
+  - Quick start (one-command setup and run)
+  - Configuration explanation
+  - Common troubleshooting
+
+## Example of what I want:
+
+Instead of scattered `print()` and hardcoded paths, I want:
+
+```python
+# config.py
+from dataclasses import dataclass
+from pathlib import Path
+
+@dataclass
+class Config:
+    project_root: Path = Path(__file__).parent
+    data_dir: Path = project_root / "data"
+    raw_file: Path = data_dir / "raw" / "raw_all.txt"
+    # ... etc
+    n: int = 3
+    smoothing_k: float = 0.01
+    min_count: int = 2
+And a main pipeline that can be run with:
+
+bash
+python run_pipeline.py --steps preprocess,train,evaluate --force
+Please refactor the entire project following these principles. Provide the complete code for each file, focusing on elegance, robustness, and ease of use.
+
+text
+
+---
+
+## 📌 **How to use this prompt**
+
+1. **Copy the prompt above** into your IDE's AI assistant (e.g., Cursor, Copilot Chat, VS Code with Copilot, etc.)
+
+2. **The AI will generate** all the refactored files following the requirements
+
+3. **Review the changes** – the AI might produce some files that need minor adjustments, but the structure and logic should be solid
+
+4. **Test incrementally** – start with `config.py` and `utils.py`, then the pipeline
+
+---
+
+## 🔧 **Alternative: Shorter version**
+
+If the full prompt is too long, here's a condensed version:
+Refactor my Vietnamese n-gram project to be elegant and robust. Requirements:
+
+Centralize all config in config.py (paths, parameters like n=3, k=0.01, min_count=2)
+
+Use pathlib.Path and auto-detect base directory
+
+Replace prints with logging module
+
+Add run_pipeline.py that orchestrates all steps (preprocess → split → build_vocab → build_ngrams → evaluate)
+
+Add type hints and docstrings to all functions
+
+Handle errors gracefully (missing files, network issues in scraper)
+
+Make all scripts runnable from any working directory
